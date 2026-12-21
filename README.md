@@ -53,27 +53,56 @@ Es poco para el modelo (~3,25 millones de tokens).
    publican el modelo o los datos, generar un `THIRD_PARTY_NOTICES` con cada paquete, versión, licencia y su texto.
    (Esto es una precaución, no una opinión legal.)
 
-**Decisión: los avisos de autoría se quedan en los datos** (21/12/2026). No se borran los encabezados de copyright
-antes de entrenar: el modelo aprende que el código tiene autor y lo respeta ("que nazca honesto"). Además, se lleva
-la cuenta aparte: una lista con cada fuente, su versión, su licencia y sus autores (el futuro `THIRD_PARTY_NOTICES`).
-Visto en el paso 5: al memorizar el comienzo de `textwrap.py`, el modelo reprodujo la firma del autor letra por letra.
+**Decisión: el modelo aprende que el código tiene autor, pero no nombres ni mails de personas reales** (21/12/2026,
+reemplaza la decisión anterior del mismo día de dejar las firmas tal cual). Motivo: un modelo chico no recuerda quién
+escribió qué; aprende "acá va un nombre" y los mezcla, o sea que firmaría código nuevo con nombres reales que no lo
+escribieron, y repartiría los mails de personas reales. Visto en el paso 5: memorizando el comienzo de `textwrap.py`,
+reprodujo la firma letra por letra. La autoría real se lleva aparte, en `CREDITOS.md`, armado desde los originales.
+
+**Cómo se hace (`corpus.py`)**: los archivos originales **no se tocan**; `armar_corpus()` escribe una copia limpia en
+`data/corpus/` (fuera de git, se regenera). Orden: **limpiar → entrenar el tokenizador → armar los `.bin`**, así el
+vocabulario no gasta lugar en pedazos de nombres y los marcadores no se parten.
+
+- **Mails, en todo el texto** (también docstrings y comentarios sueltos) → `<MAIL>`, incluidos los disfrazados
+  como `<nick at gmail.com>`. 179 reemplazos (100 de ellos dentro de una firma, que quedó entera como `<AUTOR>`).
+- **Firmas** → `<AUTOR>`, conservando la forma, los años y "All Rights Reserved": `Copyright (C) 1999-2001 <AUTOR>.`,
+  `# Author: <AUTOR>`, `# Written by <AUTOR>`, `__author__ = "<AUTOR>"` (también de varias líneas),
+  `# GET/SETACL contributed by <AUTOR> April 2001.`, `(c) Copyright <AUTOR>, All Rights Reserved.` 311 reemplazos.
+- `<AUTOR>` y `<MAIL>` son un token entero cada uno (ids 8190 y 8191).
+- Chequeos: **0 mails** en los `.bin` decodificados; revisadas a ojo las líneas que quedan con "copyright" o "author"
+  sin marcador (el © de las tablas de caracteres, `authorization` del código web, "overwritten by child class",
+  el texto de las licencias) y los cambios antes/después de `textwrap.py`, `imaplib.py`, `concurrent/futures/_base.py`
+  y `pydoc.py`.
+
+**Lo que se escapa (aviso honesto):** atrapa los patrones comunes. Un nombre suelto en un comentario ("gracias a
+Fulano", "with additions by Guido") o el nombre de una organización dentro del texto de una licencia ("Secret Labs AB",
+"Thanks to CWI, CNRI, BeOpen...") quedan. Por eso, cuando el modelo genere texto, va igual un **filtro de salida**
+que borre o rechace líneas con nombres de firma, `Copyright`, `Author` y mails (pendiente).
+
+Dato de paso: en Windows, los `.py` de la biblioteca estándar vienen con saltos de línea CRLF; se leen con
+`read_text()`, que los pasa a LF. Todo el corpus queda en LF.
 
 **`tok_py_8k.json`** (el tokenizador entrenado) está en el repo porque es chico. Se derivó de código de la
 biblioteca estándar de Python, bajo la licencia de la Python Software Foundation (PSF License Agreement).
 
 ## Paso 1: tokenizador (`entrenar_tok.py` → `tok_py_8k.json`)
 
-BPE a nivel de bytes, dígitos de a uno, vocabulario de 8192, token especial `<|endoftext|>`.
+BPE a nivel de bytes, dígitos de a uno, vocabulario de 8192 (8190 aprendidos + `<AUTOR>` y `<MAIL>`),
+token especial `<|endoftext|>`. Se entrena con la copia limpia del corpus (ver "Datos y licencias").
 Uno de cada 20 archivos queda aparte (nunca se usa para entrenar) para medir de verdad.
 
-| | Valor |
-|---|---|
-| Entrenamiento / prueba | 655 / 35 archivos |
-| Tokens de entrenamiento | 3.251.870 |
-| Caracteres por token (entrenamiento) | 3,40 |
-| Caracteres por token (archivos nunca vistos) | 3,28 |
-| Ida y vuelta exacta | 690 de 690 |
-| Tokens que aparecen menos de 10 veces | 663 de 8192 (8 %) |
+| | Valor (corpus limpio, 21/12) | Antes (corpus original, 20/12) |
+|---|---|---|
+| Entrenamiento / prueba | 655 / 35 archivos | igual |
+| Tokens de entrenamiento | 3.249.667 | 3.251.870 |
+| Caracteres por token (entrenamiento) | 3,40 | 3,40 |
+| Caracteres por token (archivos nunca vistos) | 3,28 | 3,28 |
+| Ida y vuelta exacta | 690 de 690 | 690 de 690 |
+| Tokens que aparecen menos de 10 veces | 666 de 8192 (8 %) | 663 |
+
+**Trampa encontrada:** si `<AUTOR>` y `<MAIL>` se agregan *antes* de entrenar, el entrenador les reusa los números
+0 y 1 (los de `<|endoftext|>` y `!`) y se pisan: la ida y vuelta fallaba en 232 archivos. Se agregan *después*,
+y la medición se hace con el tokenizador releído del archivo, que es el que se usa.
 
 Detalle: la sangría de 4 espacios sale como `ĠĠĠ` + `Ġ"""` (el último espacio se pega al token siguiente).
 Es el estilo GPT-2; juntar el salto de línea con la sangría sería una mejora opcional.
@@ -124,11 +153,15 @@ Convierte los archivos a tokens una sola vez (`data/train.bin` y `data/val.bin`,
 corriendo el script) y saca lotes al azar con `get_batch`. Cada archivo termina con `<|endoftext|>`.
 Misma partición que el tokenizador (655 / 35).
 
-- Tokens de entrenamiento: **3.252.525** (3.251.870 del paso 1 + 655 `<|endoftext|>`, uno por archivo). Prueba: 207.279.
+- Los `.bin` salen de la copia limpia (`data/corpus/`); `CREDITOS.md`, de los originales.
+- Tokens de entrenamiento: **3.250.322** (3.249.667 del paso 1 + 655 `<|endoftext|>`, uno por archivo). Prueba: 207.042.
+  (Con el corpus original eran 3.252.525 y 207.279.)
 - `y` es `x` corrido un lugar: `x[:, 1:] == y[:, :-1]` → `True`.
 - Una fila decodificada es código Python real (un pedazo del parser de `re`).
+- En los `.bin`: 0 mails, 311 tokens `<AUTOR>` y 79 `<MAIL>`.
 - **`CREDITOS.md`** (en el repo): la fuente, su licencia y los 60 avisos de copyright distintos que aparecen en los
   encabezados, con sus archivos. Entiende también el formato `SPDX-FileCopyrightText:`.
+- El paso 5 sigue dando bien con el tokenizador nuevo (pérdida 0,0049 al paso 300, texto idéntico).
 
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 

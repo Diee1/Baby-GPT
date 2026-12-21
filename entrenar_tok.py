@@ -3,28 +3,20 @@
 #  - se separa un 5 % de archivos (uno de cada 20) que el tokenizador nunca ve, para medir de verdad
 #  - los archivos se leen en UTF-8 estricto: los que no lo son se informan y quedan afuera
 #  - la ida y vuelta se prueba en TODOS los archivos, no en uno
-import sys, sysconfig, pathlib, collections
-from tokenizers import Tokenizer, models, trainers, pre_tokenizers, decoders
+#  - (21/12/2026) se entrena con la copia LIMPIA del corpus (corpus.py: firmas -> <AUTOR>, mails -> <MAIL>),
+#    y <AUTOR> y <MAIL> son un token entero cada uno. Orden: limpiar -> tokenizador -> .bin (paso6_datos.py)
+import sys, pathlib, collections
+from tokenizers import Tokenizer, AddedToken, models, trainers, pre_tokenizers, decoders
+import corpus
 
 sys.stdout.reconfigure(encoding="utf-8")
 aqui = pathlib.Path(__file__).parent
 
-lib = pathlib.Path(sysconfig.get_paths()["stdlib"])
-skip = {"site-packages", "test", "tests", "idle_test"}
-todos = sorted(p for p in lib.rglob("*.py") if not skip & set(p.parts))
-
-textos, malos = {}, []
-for p in todos:
-    try:
-        textos[p] = p.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        malos.append(p)
-files = [p for p in todos if p in textos]
-prueba = files[::20]                       # 5 % que no se usa para entrenar
-entreno = [p for p in files if p not in set(prueba)]
-print(len(todos), "archivos;", len(malos), "no son UTF-8;", len(entreno), "para entrenar,", len(prueba), "de prueba")
-for p in malos:
-    print("   no UTF-8:", p.relative_to(lib))
+lib, entreno, prueba, reemplazos = corpus.armar_corpus()
+lib = corpus.CORPUS                        # de aca en adelante, las rutas son de la copia limpia
+textos = {p: p.read_text(encoding="utf-8") for p in entreno + prueba}
+print(len(entreno) + len(prueba), "archivos;", len(entreno), "para entrenar,", len(prueba), "de prueba;",
+      f"reemplazos: {reemplazos['autor']} firmas, {reemplazos['mail']} mails")
 mb = sum(len(textos[p].encode("utf-8")) for p in entreno) / 1e6
 print(f"datos de entrenamiento: {mb:.1f} MB")
 
@@ -35,13 +27,18 @@ tok.pre_tokenizer = pre_tokenizers.Sequence([
 ])
 tok.decoder = decoders.ByteLevel()
 trainer = trainers.BpeTrainer(
-    vocab_size=8192,
+    vocab_size=8192 - 2,                   # + <AUTOR> y <MAIL> = 8192
     special_tokens=["<|endoftext|>"],
     initial_alphabet=pre_tokenizers.ByteLevel.alphabet(),
     show_progress=False,
 )
 tok.train([str(p) for p in entreno], trainer)
+# los marcadores van DESPUES de entrenar: agregados antes, el entrenador reusaba sus numeros (0 y 1) y se pisaban.
+# No son "special": se escriben al decodificar, como cualquier texto.
+tok.add_tokens([AddedToken(corpus.AUTOR, normalized=False, special=False),
+                AddedToken(corpus.MAIL, normalized=False, special=False)])
 tok.save(str(aqui / "tok_py_8k.json"))
+tok = Tokenizer.from_file(str(aqui / "tok_py_8k.json"))   # se mide con el que quedo guardado, el que se usa
 print("vocabulario:", tok.get_vocab_size())
 
 def medir(lista):
@@ -70,3 +67,11 @@ print(f"tokens que aparecen menos de 10 veces en el entrenamiento: {raros} de {t
 
 ej = 'def suma(a, b):\n    """Devuelve a + b."""\n    return a + b  # 2024\n'
 print("ejemplo:", tok.encode(ej).tokens)
+firma = "# Copyright (C) 2001 <AUTOR>. Written by <AUTOR> <<MAIL>>\n"
+print("firma:", tok.encode(firma).tokens)
+print("<AUTOR> y <MAIL> son un token cada uno:",
+      len(tok.encode(corpus.AUTOR).ids) == 1 and len(tok.encode(corpus.MAIL).ids) == 1)
+# pedazos de nombres que antes podian ganarse un lugar en el vocabulario
+vocab = {k.replace("Ġ", "").lower() for k in tok.get_vocab()}
+nombres = ["guido", "rossum", "lemburg", "warsaw", "quinlan", "lundh", "oudkerk", "sajip", "ward"]
+print("nombres de autores enteros en el vocabulario:", [n for n in nombres if n in vocab] or "ninguno")

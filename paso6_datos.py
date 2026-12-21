@@ -11,20 +11,13 @@ DATA = AQUI / "data"                         # en .gitignore: se regenera con es
 tok = Tokenizer.from_file(str(AQUI / "tok_py_8k.json"))
 EOT = tok.token_to_id("<|endoftext|>")
 
-def particion():
-    """La misma particion que entrenar_tok.py: mismos archivos, mismo orden, uno de cada 20 para prueba."""
-    lib = pathlib.Path(sysconfig.get_paths()["stdlib"])
-    skip = {"site-packages", "test", "tests", "idle_test"}
-    files = sorted(p for p in lib.rglob("*.py") if not skip & set(p.parts))
-    prueba = files[::20]
-    entreno = [p for p in files if p not in set(prueba)]
-    return lib, entreno, prueba
+from corpus import particion, armar_corpus   # la particion y la limpieza viven en corpus.py
 
 def build_bin(files, out_path):
     assert tok.get_vocab_size() <= 65536     # uint16 alcanza
     chunks = []
     for p in files:
-        text = p.read_text(encoding="utf-8")  # estricto: los 690 son UTF-8 (paso 1)
+        text = p.read_text(encoding="utf-8")  # estricto: los 690 son UTF-8 (paso 1); p es la copia LIMPIA
         chunks.append(np.array(tok.encode(text).ids + [EOT], dtype=np.uint16))
     np.concatenate(chunks).tofile(out_path)
 
@@ -62,12 +55,15 @@ def creditos(lib, files, out_path):
     return avisos
 
 if __name__ == "__main__":
-    lib, entreno, prueba = particion()
-    print(f"particion: {len(entreno)} para entrenar, {len(prueba)} de prueba")
+    # orden: limpiar -> tokenizador (entrenar_tok.py) -> .bin. Los creditos salen de los ORIGINALES.
+    lib, orig_e, orig_p = particion()
+    _, entreno, prueba, tot = armar_corpus()
+    print(f"particion: {len(entreno)} para entrenar, {len(prueba)} de prueba; "
+          f"limpieza: {tot['autor']} firmas -> <AUTOR>, {tot['mail']} mails -> <MAIL>")
     DATA.mkdir(exist_ok=True)
     build_bin(entreno, DATA / "train.bin")
     build_bin(prueba, DATA / "val.bin")
-    avisos = creditos(lib, entreno + prueba, AQUI / "CREDITOS.md")
+    avisos = creditos(lib, orig_e + orig_p, AQUI / "CREDITOS.md")
     print(f"CREDITOS.md: {len(avisos)} avisos de copyright distintos")
 
     data = np.memmap(DATA / "train.bin", dtype=np.uint16, mode="r")
@@ -82,3 +78,10 @@ if __name__ == "__main__":
     print("3) una fila de x decodificada:\n" + "-" * 60)
     print(tok.decode(x[0].tolist()))
     print("-" * 60)
+
+    # chequeos de la limpieza sobre lo que de verdad ve el modelo (los .bin decodificados)
+    from corpus import RE_MAIL, AUTOR, MAIL
+    todo = tok.decode(data.tolist()) + tok.decode(val.tolist())
+    print(f"4) mails en los .bin: {len(RE_MAIL.findall(todo))} | "
+          f"tokens <AUTOR>: {int((data == tok.token_to_id(AUTOR)).sum()) + int((val == tok.token_to_id(AUTOR)).sum())} | "
+          f"tokens <MAIL>: {int((data == tok.token_to_id(MAIL)).sum()) + int((val == tok.token_to_id(MAIL)).sum())}")
