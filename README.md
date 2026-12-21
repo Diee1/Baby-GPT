@@ -231,6 +231,18 @@ probable" cae en otro bucle: `def _get_class_class_class_class...`.
 - El último ejemplo muestra que el modelo aprendió el "estilo" de las tablas de caracteres de `encodings/`: son
   muchos archivos casi iguales y pesan en los datos.
 
+## Paso 8b: dos chequeos (`paso8b_analisis.py`)
+
+Predicciones escritas **antes** de medir (commit aparte, antes de correr el script):
+
+1. **Pérdida archivo por archivo** (con `best.pt`): los más difíciles tienen mucha prosa en inglés (docstrings largos)
+   y los más fáciles son las tablas de `encodings/`. Si validación tiene, en proporción, más archivos difíciles que
+   entrenamiento, eso explica la diferencia de 0,22. Ojo: en archivos muy cortos la pérdida sale más alta (el modelo
+   arranca cada uno sin contexto), así que hay que mirar el tamaño antes de concluir.
+2. **Qué viene después de un espacio suelto** (`Ġ` solo, en `train.bin`): la gran mayoría son dígitos.
+
+Resultados: pendiente.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
