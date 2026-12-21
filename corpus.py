@@ -27,6 +27,7 @@ RE_MAIL_AT = re.compile(r"<[\w.+-]+ at [\w-]+(?:\.[\w-]+)+>")      # "<nick at g
 # --- firmas ---
 # __author__ = "..."  (puede seguir en varias lineas si abre un parentesis)
 RE_AUTHOR_VAR = re.compile(r"^(\s*__author__\s*=\s*)(.*)$")
+RE_TEXTO = re.compile(r"""(['"])(?:(?!\1).)+\1""")                 # un texto entre comillas simples o dobles
 # lineas que empiezan con "Author:", "Authors:", "Written by", "Contributed by"... (con o sin #)
 RE_FIRMA = re.compile(r"^(\s*#*\s*(?:Authors?\s*:|[Ww]ritten by|(?:Originally )?[Cc]ontributed by)\s*)(\S.*)$")
 # "... written by Nombre Apellido" o "... contributed by Nombre" en medio de una linea (nombre con mayuscula)
@@ -57,12 +58,17 @@ def limpiar(texto):
         l = lineas[i]
         m = RE_AUTHOR_VAR.match(l)
         if m:
-            # si abre un parentesis que no cierra en esta linea, la asignacion sigue: se la come entera
+            # solo cambia lo que esta ENTRE comillas (respeta comillas, parentesis y lineas). Si abre un parentesis
+            # que no cierra en esta linea, la asignacion sigue en las lineas siguientes y se procesan igual.
             prof = m.group(2).count("(") - m.group(2).count(")")
-            while prof > 0 and i + 1 < len(lineas):
-                i += 1
-                prof += lineas[i].count("(") - lineas[i].count(")")
-            salida.append(f'{m.group(1)}"{AUTOR}"'); n["autor"] += 1; i += 1
+            while True:
+                l, k = RE_TEXTO.subn(lambda mm: mm.group(1) + AUTOR + mm.group(1), l)
+                n["autor"] += k
+                salida.append(l); i += 1
+                if prof <= 0 or i >= len(lineas):
+                    break
+                l = lineas[i]
+                prof += l.count("(") - l.count(")")
             continue
         m = RE_FIRMA.match(l)
         if m and AUTOR not in m.group(2):
@@ -81,7 +87,10 @@ def armar_corpus():
     lib, entreno, prueba = particion()
     tot = {"mail": 0, "autor": 0}
     def copia(p):
-        limpio, n = limpiar(p.read_text(encoding="utf-8"))
+        original = p.read_text(encoding="utf-8")
+        limpio, n = limpiar(original)
+        # control: la limpieza cambia texto DENTRO de las lineas, nunca agrega ni saca lineas
+        assert original.count("\n") == limpio.count("\n"), f"la limpieza cambio el largo de {p}"
         for k in tot: tot[k] += n[k]
         dst = CORPUS / p.relative_to(lib)
         dst.parent.mkdir(parents=True, exist_ok=True)

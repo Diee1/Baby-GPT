@@ -66,8 +66,12 @@ vocabulario no gasta lugar en pedazos de nombres y los marcadores no se parten.
 - **Mails, en todo el texto** (también docstrings y comentarios sueltos) → `<MAIL>`, incluidos los disfrazados
   como `<nick at gmail.com>`. 179 reemplazos (100 de ellos dentro de una firma, que quedó entera como `<AUTOR>`).
 - **Firmas** → `<AUTOR>`, conservando la forma, los años y "All Rights Reserved": `Copyright (C) 1999-2001 <AUTOR>.`,
-  `# Author: <AUTOR>`, `# Written by <AUTOR>`, `__author__ = "<AUTOR>"` (también de varias líneas),
-  `# GET/SETACL contributed by <AUTOR> April 2001.`, `(c) Copyright <AUTOR>, All Rights Reserved.` 311 reemplazos.
+  `# Author: <AUTOR>`, `# Written by <AUTOR>`, `# GET/SETACL contributed by <AUTOR> April 2001.`,
+  `(c) Copyright <AUTOR>, All Rights Reserved.` 317 reemplazos.
+- En `__author__ = ...` cambia **solo lo que está entre comillas**, respetando comillas simples o dobles,
+  paréntesis y líneas: `__author__ = '<AUTOR>'`, y las de varias líneas (`inspect.py`, `io.py`) quedan con una
+  línea `'<AUTOR>'` por autor. Control permanente en `armar_corpus()`: la limpieza nunca agrega ni saca líneas
+  (la primera versión escribía siempre comillas dobles y se comía las líneas de los autores de `inspect.py` e `io.py`).
 - `<AUTOR>` y `<MAIL>` son un token entero cada uno (ids 8190 y 8191).
 - Chequeos: **0 mails** en los `.bin` decodificados; revisadas a ojo las líneas que quedan con "copyright" o "author"
   sin marcador (el © de las tablas de caracteres, `authorization` del código web, "overwritten by child class",
@@ -94,7 +98,7 @@ Uno de cada 20 archivos queda aparte (nunca se usa para entrenar) para medir de 
 | | Valor (corpus limpio, 21/12) | Antes (corpus original, 20/12) |
 |---|---|---|
 | Entrenamiento / prueba | 655 / 35 archivos | igual |
-| Tokens de entrenamiento | 3.249.667 | 3.251.870 |
+| Tokens de entrenamiento | 3.249.697 | 3.251.870 |
 | Caracteres por token (entrenamiento) | 3,40 | 3,40 |
 | Caracteres por token (archivos nunca vistos) | 3,28 | 3,28 |
 | Ida y vuelta exacta | 690 de 690 | 690 de 690 |
@@ -154,14 +158,16 @@ corriendo el script) y saca lotes al azar con `get_batch`. Cada archivo termina 
 Misma partición que el tokenizador (655 / 35).
 
 - Los `.bin` salen de la copia limpia (`data/corpus/`); `CREDITOS.md`, de los originales.
-- Tokens de entrenamiento: **3.250.322** (3.249.667 del paso 1 + 655 `<|endoftext|>`, uno por archivo). Prueba: 207.042.
+- Tokens de entrenamiento: **3.250.352** (3.249.697 del paso 1 + 655 `<|endoftext|>`, uno por archivo). Prueba: 207.042.
   (Con el corpus original eran 3.252.525 y 207.279.)
 - `y` es `x` corrido un lugar: `x[:, 1:] == y[:, :-1]` → `True`.
 - Una fila decodificada es código Python real (un pedazo del parser de `re`).
-- En los `.bin`: 0 mails, 311 tokens `<AUTOR>` y 79 `<MAIL>`.
+- En los `.bin`: 0 mails, 317 tokens `<AUTOR>` y 79 `<MAIL>`.
+- **La partición 655/35 es la misma de siempre**: verificado archivo por archivo contra la lógica del primer commit
+  (que además filtraba los no UTF-8: no hay ninguno). Las comparaciones con los números viejos valen.
 - **`CREDITOS.md`** (en el repo): la fuente, su licencia y los 60 avisos de copyright distintos que aparecen en los
   encabezados, con sus archivos. Entiende también el formato `SPDX-FileCopyrightText:`.
-- El paso 5 sigue dando bien con el tokenizador nuevo (pérdida 0,0049 al paso 300, texto idéntico).
+- El paso 5 sigue dando bien con el tokenizador nuevo (pérdida 0,0045 al paso 300, texto idéntico).
 
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
