@@ -7,7 +7,7 @@ en el código (decisión del proyecto); esta lista lleva la cuenta aparte.
 
 - Licencia: PSF License Agreement (Python Software Foundation). Texto completo en el `LICENSE.txt`
   de la instalación de Python y en https://docs.python.org/3/license.html
-- Archivos usados: 619 (sin `site-packages`, carpetas de pruebas ni archivos autogenerados).
+- Archivos usados: 615 (sin `site-packages`, carpetas de pruebas ni archivos autogenerados).
 
 ### Avisos de copyright que aparecen en los encabezados
 
