@@ -53,6 +53,11 @@ Es poco para el modelo (~3,25 millones de tokens).
    publican el modelo o los datos, generar un `THIRD_PARTY_NOTICES` con cada paquete, versión, licencia y su texto.
    (Esto es una precaución, no una opinión legal.)
 
+**Decisión: los avisos de autoría se quedan en los datos** (21/12/2026). No se borran los encabezados de copyright
+antes de entrenar: el modelo aprende que el código tiene autor y lo respeta ("que nazca honesto"). Además, se lleva
+la cuenta aparte: una lista con cada fuente, su versión, su licencia y sus autores (el futuro `THIRD_PARTY_NOTICES`).
+Visto en el paso 5: al memorizar el comienzo de `textwrap.py`, el modelo reprodujo la firma del autor letra por letra.
+
 **`tok_py_8k.json`** (el tokenizador entrenado) está en el repo porque es chico. Se derivó de código de la
 biblioteca estándar de Python, bajo la licencia de la Python Software Foundation (PSF License Agreement).
 
