@@ -24,9 +24,34 @@ Los datos no se suben al repo: los scripts los leen de la instalación de Python
 690 archivos `.py`, todos UTF-8, 11,1 MB para entrenar.
 Es poco para el modelo (~3,25 millones de tokens).
 
-**Lo que queda afuera por ahora: `site-packages`** (~160 MB). Que sea "casi todo MIT, BSD o Apache" es una
-suposición **sin verificar**: no se revisó la licencia de ningún paquete. Además, esas licencias suelen exigir
-conservar el aviso de autoría. Hasta revisar cada paquete y saber cómo cumplir con sus avisos, no se usa.
+**`site-packages`: revisado lo que declara cada paquete, todavía sin usar.** `revisar_licencias.py`
+(20/12/2026) lee la licencia que declara cada uno de los 97 paquetes, si trae su archivo de licencia y cuánto `.py` aporta:
+
+| Familia | Paquetes | MB de .py |
+|---|---|---|
+| BSD | 35 | 136,9 |
+| Apache | 17 | 67,6 |
+| MIT | 34 | 32,1 |
+| PSF | 2 | 8,2 |
+| ISC | 1 | 1,1 |
+| LGPL / GPL / MPL (copyleft) | 6 | 3,1 |
+| Sin declarar u otra | 2 | 0,6 |
+| **Total** | **97** | **249,6** |
+
+- La afirmación "casi todo MIT, BSD o Apache" **se confirma en lo declarado**: el 95 % del código es permisivo.
+- **Candidatos:** 87 paquetes con licencia permisiva y su archivo de licencia incluido. Sin las pruebas (71,5 MB
+  en total) ni el código de terceros metido adentro de otros paquetes (`_vendor` de pip, setuptools, torch, scipy...:
+  8,1 MB, puede tener otra licencia), quedan **168,3 MB**, unas 15 veces la biblioteca estándar.
+- **Quedan afuera:** pyflp (GPL-3), pygame-ce y soxr (LGPL), tqdm, bidict y certifi (MPL-2.0), peewee (no declara
+  licencia), sqlcipher3-wheels (zlib, permisiva pero sin clasificar), y tokenizers y webencodings (no traen el
+  archivo de licencia en la instalación).
+
+**Lo que falta antes de usarlo:**
+1. Lo declarado en los metadatos no reemplaza leer el archivo: un paquete puede tener archivos sueltos con otra
+   licencia en su encabezado. Falta una pasada que busque encabezados de licencia (`GPL`, `Copyright`) archivo por archivo.
+2. MIT, BSD y Apache piden conservar el aviso de autoría (Apache, además, su archivo NOTICE). Si algún día se
+   publican el modelo o los datos, generar un `THIRD_PARTY_NOTICES` con cada paquete, versión, licencia y su texto.
+   (Esto es una precaución, no una opinión legal.)
 
 **`tok_py_8k.json`** (el tokenizador entrenado) está en el repo porque es chico. Se derivó de código de la
 biblioteca estándar de Python, bajo la licencia de la Python Software Foundation (PSF License Agreement).
