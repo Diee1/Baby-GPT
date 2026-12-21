@@ -368,6 +368,42 @@ datos de entrenamiento. Todo va a `resultados/paso9_curva.csv` y `resultados/pas
   4. La copia: cerca del mínimo de validación, **menos del 10 %** de las líneas largas aparecen tal cual en los datos;
      al final, **más del 25 %**.
 
+### Resultados (21/12/2026)
+
+11 minutos en la GPU (en CPU habrían sido ~2 horas). Curva completa en `resultados/paso9_curva.csv` y
+`resultados/paso9_curva.png`; las muestras en `resultados/paso9_muestras.txt`.
+
+| Pasada | Train | Val | Brecha |
+|---|---|---|---|
+| 0 | 9,055 | 9,054 | 0,00 |
+| 1 | 3,772 | 4,098 | 0,33 |
+| 2 | 3,253 | 3,751 | 0,50 |
+| 3 | 2,894 | 3,481 | 0,59 |
+| 4 | 2,640 | 3,344 | 0,70 |
+| 5 | 2,447 | 3,238 | 0,79 |
+| 6 | 2,385 | **3,213** | 0,83 |
+
+El mejor val fue **3,212 en el paso 7.250**; el final, 3,213 (plano). `checkpoints/paso9_best.pt` es ese.
+
+| Predicción | Resultado |
+|---|---|
+| Otro Claude: val toca fondo entre la pasada 2 y la 4, y después sube | **No se cumple.** Val baja en todas las mediciones hasta la pasada 5,96 y recién se aplana al final. |
+| Code 1: val toca fondo cerca de la pasada 2 | **No se cumple** (más lejos que la del otro Claude). |
+| Code 2: mínimo de val entre 3,0 y 3,6 (apuesta 3,3) | **Se cumple**: 3,21. |
+| Code 3: train final < 2,0 y val ≥ 0,3 por encima de su mínimo | **No se cumple**: train 2,38; val termina en su mínimo. |
+| Code 4: copia < 10 % cerca del mínimo y > 25 % al final | **La mitad**: ~0 % en casi todas las mediciones, también al final. Hubo un pico suelto de 20 % en la pasada 3,1 (pocas líneas: es ruido). |
+
+**Cómo se lee:**
+- **La brecha sí crece** (de 0,33 a 0,83): el modelo aprende cosas de los datos de entrenamiento que no le sirven
+  para los de prueba. Pero **todavía no empeora** en los de prueba. Eso es especializarse, no memorizar todavía.
+- **El calendario de lr tapa el final:** en las últimas pasadas la lr baja a 1e-4 y los pasos son chicos. El
+  aplanamiento de val puede ser eso, no el fondo. Para ver si sube hace falta más pasadas o una lr que no baje tanto.
+- Coincide con lo que se sabe de entrenar con datos repetidos: hasta ~4 pasadas casi rinde como datos nuevos,
+  y el daño aparece mucho más tarde.
+- **Las muestras:** en la pasada 0,2 son "palabras de Python" pegadas (`self._get_cache_args_file`); en la 2, docstrings
+  con forma de inglés pero sin sentido; en la 6, una función con estructura correcta (`def`, docstring, `if`, `return`
+  bien indentados) que se traba repitiendo "code code code". No copia líneas de los datos: inventa con su estilo.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
@@ -376,4 +412,4 @@ datos de entrenamiento. Todo va a `resultados/paso9_curva.csv` y `resultados/pas
 
 ## Próximo
 
-Paso 9. La GPU ya está instalada (ver "Instalar"): una pasada entera por los datos lleva ~1,4 min en vez de 19.
+Paso 10 (lo arma el otro Claude). Pendientes: filtro de salida de autoría; medir la prosa sin `encodings/`.
