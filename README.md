@@ -47,6 +47,12 @@ py baby_gpt.py entrenar        entrena de cero como el paso 9 (necesita data/*.b
 
 Los pasos siguen siendo la referencia (con sus pruebas); si se cambia el modelo, cambiarlo en los dos lados.
 
+**Preguntarle a Qwen (Ollama, local) sobre el código:** `preguntar_qwen.ps1` le manda el archivo entero con el
+contexto en 8192 (el de fábrica cortaba el principio sin avisar: Qwen veía solo la segunda mitad e inventaba el resto).
+```
+powershell -ExecutionPolicy Bypass -File "D:\baby gpt\preguntar_qwen.ps1" "¿qué hace la máscara?"
+```
+
 ## Datos y licencias
 
 **Lo que se usa:** la biblioteca estándar de Python (licencia PSF), sin `site-packages`, sin las carpetas de tests
