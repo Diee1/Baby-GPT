@@ -118,6 +118,18 @@ Embeddings + 6 bloques + LayerNorm final + cabeza que comparte pesos con el embe
 - **Bug encontrado y arreglado:** `targets.view(-1)` falla cuando los objetivos salen de `datos[:, 1:]` (no son continuos en
   memoria). Se cambió por `targets.reshape(-1)`.
 
+## Paso 6: los datos (`paso6_datos.py`)
+
+Convierte los archivos a tokens una sola vez (`data/train.bin` y `data/val.bin`, `uint16`, fuera de git: se regeneran
+corriendo el script) y saca lotes al azar con `get_batch`. Cada archivo termina con `<|endoftext|>`.
+Misma partición que el tokenizador (655 / 35).
+
+- Tokens de entrenamiento: **3.252.525** (3.251.870 del paso 1 + 655 `<|endoftext|>`, uno por archivo). Prueba: 207.279.
+- `y` es `x` corrido un lugar: `x[:, 1:] == y[:, :-1]` → `True`.
+- Una fila decodificada es código Python real (un pedazo del parser de `re`).
+- **`CREDITOS.md`** (en el repo): la fuente, su licencia y los 60 avisos de copyright distintos que aparecen en los
+  encabezados, con sus archivos. Entiende también el formato `SPDX-FileCopyrightText:`.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
@@ -126,4 +138,4 @@ Embeddings + 6 bloques + LayerNorm final + cabeza que comparte pesos con el embe
 
 ## Próximo
 
-Paso 6.
+Paso 7.
