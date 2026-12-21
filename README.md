@@ -3,18 +3,33 @@
 Un modelo de lenguaje chico, hecho desde cero, que aprende a escribir código Python.
 Regla del proyecto: **solo datos con licencia libre**, nada de destilar otros modelos ni zonas grises.
 
-Máquina: GTX 1650 Ti (4 GB de VRAM). Python 3.12.9. Por ahora todo corre en CPU.
+Máquina: GTX 1650 Ti (4 GB de VRAM, Turing `sm_75`, driver con CUDA 13.4). Python 3.12.9.
 
 ## Instalar
 
-Las versiones están fijas en `requirements.txt`:
+Las versiones están fijas en `requirements.txt`. Con GPU NVIDIA (lo que se usa desde el 21/12/2026):
 
 ```
-py -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+py -m pip install -r requirements.txt --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple
 ```
+
+Sin GPU, la versión para CPU (~200 MB): `--extra-index-url https://download.pytorch.org/whl/cpu` en lugar de lo de arriba.
 
 - `tokenizers` **0.23.3** (pip había bajado la 1.0.0, que es experimental y no trae el entrenador: usar la 0.23).
-- `torch` **2.16.0**, versión para CPU (~200 MB). La versión con CUDA para la GPU baja más de 2 GB: avisar antes de instalarla.
+- `torch` **2.16.0+cu132** (CUDA 13.2; incluye `sm_75`). Las librerías de CUDA vienen en paquetes aparte
+  (`cuda-toolkit`, `nvidia-cudnn-cu13`, `nvidia-cusparselt-cu13`, `cuda-pathfinder`): **no instalar con `--no-deps`**,
+  porque sin ellos torch no arranca ("DLL load failed while importing _C"). Todo junto son unos 2 GB.
+
+**Velocidad medida** (modelo de 6,9M, contexto 256, entrenando con AdamW):
+
+| | Tokens/s | Una pasada por los 2,53M tokens de entrenamiento |
+|---|---|---|
+| CPU, lote 8 | 2.200 | 19 min |
+| GPU fp32, lote 8 a 32 | **~30.000** (×13,5) | **1,4 min** |
+| GPU fp16 (autocast), lote 8 o 32 | ~8.600 | más lento: las GTX 16 no tienen tensor cores |
+| GPU fp32, lote 64 | 8.400 | usa 4.082 MB, pasa el tope de la placa y Windows desborda a la RAM |
+
+Memoria en fp32: ~65 MB por secuencia de 256 (lote 32 = 2,1 GB). Conclusión: **fp32, lote hasta 32**.
 
 Los datos no se suben al repo: los scripts los leen de la instalación de Python de cada máquina.
 
@@ -335,5 +350,4 @@ Detalle: en `data/corpus/` (fuera de git) quedan las copias limpias viejas de lo
 
 ## Próximo
 
-Paso 9. GPU: con este corpus no hace falta (una pasada entera son ~30 min en CPU); los 2 GB de la versión con CUDA
-esperan al corpus grande o al modelo de 20M.
+Paso 9. La GPU ya está instalada (ver "Instalar"): una pasada entera por los datos lleva ~1,4 min en vez de 19.
