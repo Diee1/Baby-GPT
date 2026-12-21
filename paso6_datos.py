@@ -17,7 +17,7 @@ def build_bin(files, out_path):
     assert tok.get_vocab_size() <= 65536     # uint16 alcanza
     chunks = []
     for p in files:
-        text = p.read_text(encoding="utf-8")  # estricto: los 690 son UTF-8 (paso 1); p es la copia LIMPIA
+        text = p.read_text(encoding="utf-8")  # estricto: todos son UTF-8 (paso 1); p es la copia LIMPIA
         chunks.append(np.array(tok.encode(text).ids + [EOT], dtype=np.uint16))
     np.concatenate(chunks).tofile(out_path)
 
@@ -46,7 +46,7 @@ def creditos(lib, files, out_path):
         f.write(f"## Biblioteca estándar de Python {v}\n\n")
         f.write("- Licencia: PSF License Agreement (Python Software Foundation). Texto completo en el `LICENSE.txt`\n")
         f.write("  de la instalación de Python y en https://docs.python.org/3/license.html\n")
-        f.write(f"- Archivos usados: {len(files)} (sin `site-packages` ni carpetas de pruebas).\n\n")
+        f.write(f"- Archivos usados: {len(files)} (sin `site-packages`, carpetas de pruebas ni archivos autogenerados).\n\n")
         f.write("### Avisos de copyright que aparecen en los encabezados\n\n")
         f.write("| Aviso | Archivos |\n|---|---|\n")
         for aviso, ps in sorted(avisos.items(), key=lambda kv: (-len(kv[1]), kv[0].lower())):

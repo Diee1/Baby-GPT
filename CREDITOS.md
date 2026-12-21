@@ -7,28 +7,27 @@ en el código (decisión del proyecto); esta lista lleva la cuenta aparte.
 
 - Licencia: PSF License Agreement (Python Software Foundation). Texto completo en el `LICENSE.txt`
   de la instalación de Python y en https://docs.python.org/3/license.html
-- Archivos usados: 690 (sin `site-packages` ni carpetas de pruebas).
+- Archivos usados: 619 (sin `site-packages`, carpetas de pruebas ni archivos autogenerados).
 
 ### Avisos de copyright que aparecen en los encabezados
 
 | Aviso | Archivos |
 |---|---|
 | 2006 Google, Inc. All Rights Reserved | `lib2to3/fixer_base.py`, `lib2to3/fixes/fix_apply.py`, `lib2to3/fixes/fix_exec.py`, `lib2to3/fixes/fix_has_key.py` y 10 más |
-| 2006-2008, R Oudkerk | `multiprocessing/__init__.py`, `multiprocessing/connection.py`, `multiprocessing/dummy/__init__.py`, `multiprocessing/dummy/connection.py` y 10 más |
-| 2007 Google, Inc. All Rights Reserved | `_collections_abc.py`, `abc.py`, `lib2to3/fixes/fix_buffer.py`, `lib2to3/fixes/fix_dict.py` y 6 más |
-| 2001-2006 Python Software Foundation | `email/errors.py`, `email/iterators.py`, `email/mime/application.py`, `email/mime/base.py` y 5 más |
-| 2004-2005 Elemental Security, Inc. All Rights Reserved | `lib2to3/pgen2/__init__.py`, `lib2to3/pgen2/conv.py`, `lib2to3/pgen2/driver.py`, `lib2to3/pgen2/grammar.py` y 3 más |
+| 2006-2008, R Oudkerk | `multiprocessing/__init__.py`, `multiprocessing/connection.py`, `multiprocessing/dummy/__init__.py`, `multiprocessing/heap.py` y 10 más |
+| 2007 Google, Inc. All Rights Reserved | `_collections_abc.py`, `abc.py`, `lib2to3/fixes/fix_dict.py`, `lib2to3/fixes/fix_filter.py` y 6 más |
+| 2001-2006 Python Software Foundation | `email/encoders.py`, `email/errors.py`, `email/iterators.py`, `email/mime/application.py` y 5 más |
+| 2004-2005 Elemental Security, Inc. All Rights Reserved | `lib2to3/pgen2/__init__.py`, `lib2to3/pgen2/conv.py`, `lib2to3/pgen2/grammar.py`, `lib2to3/pgen2/literals.py` y 3 más |
 | 2001-2007 Python Software Foundation | `email/__init__.py`, `email/charset.py`, `email/message.py`, `email/mime/audio.py` y 1 más |
 | 2009 Brian Quinlan. All Rights Reserved | `concurrent/futures/__init__.py`, `concurrent/futures/_base.py`, `concurrent/futures/process.py`, `concurrent/futures/thread.py` |
 | 2021 Taneli Hukkinen | `tomllib/__init__.py`, `tomllib/_parser.py`, `tomllib/_re.py`, `tomllib/_types.py` |
 | 1998-2001 by Secret Labs AB.  All rights reserved | `re/__init__.py`, `re/_constants.py`, `re/_parser.py` |
-| 1999-2008 by Fredrik Lundh | `xml/etree/__init__.py`, `xml/etree/ElementInclude.py`, `xml/etree/ElementTree.py` |
+| 1999-2008 by Fredrik Lundh | `xml/etree/ElementInclude.py`, `xml/etree/ElementTree.py`, `xml/etree/__init__.py` |
 | 2002-2007 Python Software Foundation | `email/_parseaddr.py`, `email/base64mime.py`, `email/header.py` |
 | 2015-2021 MagicStack Inc.  http://magic.io | `asyncio/constants.py`, `asyncio/events.py`, `asyncio/sslproto.py` |
-| 2000 Guido van Rossum | `encodings/mac_latin2.py`, `encodings/ptcp154.py` |
 | 2001-2010 Python Software Foundation | `email/generator.py`, `email/utils.py` |
 | 2001-2022 Vinay Sajip. All Rights Reserved | `logging/__init__.py`, `logging/config.py` |
-| 2002-2006 Python Software Foundation | `email/mime/multipart.py`, `email/mime/nonmultipart.py` |
+| 2002-2006 Python Software Foundation | `email/mime/nonmultipart.py`, `email/mime/multipart.py` |
 | 2008 Armin Ronacher | `lib2to3/fixes/fix_isinstance.py`, `lib2to3/fixes/fix_reduce.py` |
 | 1991-1995, Stichting Mathematisch Centrum, all rights reserved | `trace.py` |
 | 1994 by Lance Ellinghouse | `uu.py` |
