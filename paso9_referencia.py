@@ -51,7 +51,7 @@ def muestras(model, lineas_train):
 
 def guardar(model, ruta, paso, tr, va):
     torch.save({"model": model.state_dict(), "config": CONFIG, "hp": HP, "paso": paso,
-                "train": tr, "val": va, "torch": torch.__version__}, ruta)
+                "train": tr, "val": va, "torch": str(torch.__version__)}, ruta)   # str: torch.load seguro no acepta TorchVersion
 
 if __name__ == "__main__":
     torch.manual_seed(HP["seed"])

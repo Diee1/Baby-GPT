@@ -33,6 +33,20 @@ Memoria en fp32: ~65 MB por secuencia de 256 (lote 32 = 2,1 GB). Conclusión: **
 
 Los datos no se suben al repo: los scripts los leen de la instalación de Python de cada máquina.
 
+## Todo el GPT en un archivo: `baby_gpt.py`
+
+Para estudiarlo de arriba a abajo: el mismo código de los pasos 2 a 9 juntado en orden de lectura (embeddings →
+atención → bloque → GPT → datos → entrenamiento → generación), comentado. Solo necesita torch, numpy y tokenizers.
+Verificado: mismos 6.895.616 parámetros y **salida idéntica bit a bit** a la de los pasos con el modelo del paso 9.
+
+```
+py baby_gpt.py                 escribe con el modelo entrenado (checkpoints/paso9_best.pt)
+py baby_gpt.py "def suma"      idem, empezando con ese texto
+py baby_gpt.py entrenar        entrena de cero como el paso 9 (necesita data/*.bin)
+```
+
+Los pasos siguen siendo la referencia (con sus pruebas); si se cambia el modelo, cambiarlo en los dos lados.
+
 ## Datos y licencias
 
 **Lo que se usa:** la biblioteca estándar de Python (licencia PSF), sin `site-packages`, sin las carpetas de tests
