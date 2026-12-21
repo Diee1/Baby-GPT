@@ -89,6 +89,16 @@ Sin la máscara, todas cambian (el modelo "vería el futuro": aprendería a copi
   Más cabezas no suman parámetros, pero cada una arma su tabla T×T.
 - `dim = 256` se eligió por la PC; las 4 cabezas salen de la costumbre de usar cabezas de 64 canales.
 
+## Paso 4: el bloque Transformer (`paso4_bloque.py`)
+
+`x = x + atención(LayerNorm(x))` y después `x = x + feed_forward(LayerNorm(x))`.
+La atención mezcla información entre posiciones; la feed-forward (256 → 1024 → GELU → 256) procesa cada posición por separado.
+
+- Forma: entra `(1, 10, 32)`, sale `(1, 10, 32)`. El bloque entero sigue siendo causal (0-6 idénticas al cambiar el token 7).
+- Residual: con `attn.out.weight`, `mlp[2].weight` y `mlp[2].bias` en cero, la salida es **exactamente** la entrada (diferencia 0).
+- Parámetros de un bloque con `dim = 256`: atención 262.144 + feed-forward 525.568 + 2 LayerNorm 1.024 = **788.736**.
+  La feed-forward pesa el doble que la atención.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
@@ -97,4 +107,4 @@ Sin la máscara, todas cambian (el modelo "vería el futuro": aprendería a copi
 
 ## Próximo
 
-Paso 4.
+Paso 5.
