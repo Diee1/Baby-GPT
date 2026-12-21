@@ -99,6 +99,20 @@ La atención mezcla información entre posiciones; la feed-forward (256 → 1024
 - Parámetros de un bloque con `dim = 256`: atención 262.144 + feed-forward 525.568 + 2 LayerNorm 1.024 = **788.736**.
   La feed-forward pesa el doble que la atención.
 
+## Paso 5: el GPT completo (`paso5_gpt.py`)
+
+Embeddings + 6 bloques + LayerNorm final + cabeza que comparte pesos con el embedding de entrada (weight tying).
+`vocab 8192, ctx 256, dim 256, 6 capas, 4 cabezas`.
+
+- Parámetros: **6.895.616** = 6 bloques × 788.736 + embedding de tokens 2.097.152 + posiciones 65.536 + LayerNorm final 512.
+  La cabeza no suma: es el mismo tensor que el embedding.
+- Weight tying: `head.weight is emb.tok.weight` → `True`.
+- Pérdida inicial con tokens al azar: **9,060** (ln 8192 = 9,011).
+- Memorizar un lote fijo (4 × 64 tokens de `textwrap.py`, AdamW lr 1e-3): 9,08 → 0,27 (paso 50) → 0,021 (100) → **0,0045** (300),
+  40 s en CPU. Después, dándole los primeros 16 tokens, escribe solo los 48 que siguen **idénticos** al original.
+- **Bug encontrado y arreglado:** `targets.view(-1)` falla cuando los objetivos salen de `datos[:, 1:]` (no son continuos en
+  memoria). Se cambió por `targets.reshape(-1)`.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
@@ -107,4 +121,4 @@ La atención mezcla información entre posiciones; la feed-forward (256 → 1024
 
 ## Próximo
 
-Paso 5.
+Paso 6.
