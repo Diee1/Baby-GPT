@@ -196,6 +196,41 @@ recorte de gradientes a 1,0, validación cada 50 pasos y guardar el mejor en `ch
   que empezó. Es normal a esta altura y con elección "siempre lo más probable"; mejora con más entrenamiento y
   muestreo con temperatura.
 
+## Paso 8: que escriba sorteando (`paso8_generar.py`)
+
+**Primero, train y val medidos igual** (modelo del paso 7, promedio de lotes con la misma semilla):
+
+| Lotes promediados | Train | Val | Diferencia |
+|---|---|---|---|
+| 20 | 4,421 | 4,690 | +0,269 |
+| 100 | 4,379 | 4,601 | +0,221 |
+
+La diferencia **sigue** (~0,22) medida igual, así que es real. Con el 19 % de los datos visto una sola vez no es
+memorización: lo más probable es que los 35 archivos de validación tengan otro tipo de código (pendiente: mirar la
+pérdida archivo por archivo para ver cuáles).
+
+**El inicio importa**: `"def "` se tokeniza como `def` + `Ġ` (un espacio suelto, raro en este tokenizador: el espacio
+va pegado a la palabra siguiente). Con `"def"` el bucle de ceros del paso 7 **desaparece**; el modo "siempre lo más
+probable" cae en otro bucle: `def _get_class_class_class_class...`.
+
+**Experimentos** (semilla 0, inicio `"def"`, 100 tokens):
+
+| Temperatura | top_k | Qué escribe |
+|---|---|---|
+| (siempre el más probable) | — | `def _get_class_class_class...` (bucle) |
+| 0,2 | — | casi igual al anterior: `_class_class...` (bucle) |
+| 0,8 | — | variado, con forma de Python (sangría, `self.`, comentarios), nombres inventados |
+| 1,0 | — | más suelto; mezcla código con pedazos raros |
+| 1,5 | — | ensalada de palabras: `Generleave was fileidate later="addTh...` |
+| 1,0 | 50 | lo más "Python": `self._new()`, `None`, `def _dict(str, *self, None`, `__(self, other` |
+| 0,8 | 50 | se fue a una tabla de `encodings/`: `0x0x19 -> BOX DRAWINGS VERTICAL SIGN` (vuelven los ceros) |
+
+- **Para pensar** (temperatura → 0): el sorteo se vuelve "siempre el más probable", lo del paso 7. Se ve en la tabla:
+  0,2 da casi lo mismo que el modo sin sorteo.
+- top-k corta la cola de tokens improbables: a temperatura 1,0, con `top_k=50` el texto es claramente más coherente.
+- El último ejemplo muestra que el modelo aprendió el "estilo" de las tablas de caracteres de `encodings/`: son
+  muchos archivos casi iguales y pesan en los datos.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
@@ -204,4 +239,5 @@ recorte de gradientes a 1,0, validación cada 50 pasos y guardar el mejor en `ch
 
 ## Próximo
 
-Paso 8.
+Paso 9. GPU: con este corpus no hace falta (una pasada entera son ~30 min en CPU); los 2 GB de la versión con CUDA
+esperan al corpus grande o al modelo de 20M.
