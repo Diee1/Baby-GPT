@@ -241,7 +241,30 @@ Predicciones escritas **antes** de medir (commit aparte, antes de correr el scri
    arranca cada uno sin contexto), así que hay que mirar el tamaño antes de concluir.
 2. **Qué viene después de un espacio suelto** (`Ġ` solo, en `train.bin`): la gran mayoría son dígitos.
 
-Resultados: pendiente.
+### Resultados (medidos después del commit de las predicciones)
+
+Pérdida de cada archivo entero, en ventanas de 256 sin solaparse (cada ventana arranca sin contexto), con el
+`<|endoftext|>` del archivo anterior adelante, como en los `.bin`. Promedio por token: train **4,356**, val **4,597**
+(diferencia 0,24, coherente con los 0,22 del paso 8).
+
+**Más difíciles en train:** archivos chiquitos o raros. `wsgiref/__init__.py` (192 tokens, 6,96), `this.py` (630, 6,88:
+es el Zen de Python cifrado en ROT13, texto sin sentido a propósito), `xml/etree/cElementTree.py` (26 tokens),
+`msilib/text.py` (2.813, tablas de textos de instalador), `ctypes/wintypes.py` (2.171, nombres de tipos de Windows) y
+cuatro archivos **vacíos** (1 token: predecir el fin justo después del fin, 6,34).
+**Más fáciles en train:** los 10 son tablas de `encodings/` (`cp852`, `cp858`, `cp850`...), ~14.500 tokens cada una, 1,86-1,98.
+**Más difíciles en val:** `unittest/__init__.py` (1.074, 6,32), `curses/panel.py` (33), `idlelib/macosx.py`, `hashlib.py`,
+`json/__init__.py`... **Más fáciles en val:** `encodings/palmos.py` (2,08), `iso8859_8`, `cp1256`, `cp864`, y después
+código chico y repetitivo (`asyncio/mixins.py`, `_weakrefset.py`).
+
+| Predicción | Resultado |
+|---|---|
+| Los más fáciles son las tablas de `encodings/` | **Se cumple.** Los 10 más fáciles de train y los 4 primeros de val. |
+| Los más difíciles tienen mucha prosa en inglés | **No se cumple como estaba dicha.** Los más difíciles son, sobre todo, archivos chicos, vacíos o raros (ROT13, tablas de Windows). Entre los de ≥ 1000 tokens, la pérdida baja cuando sube la "prosa" (correlación −0,45), pero la medida está contaminada: cuenta como prosa los comentarios y textos de las tablas de `encodings/` (~60 %), que son lo más fácil. Falta medirlo sin `encodings/`. |
+| Los archivos cortos dan más pérdida | **Se cumple.** Mediana 5,10 en los de < 300 tokens contra 4,77 en los de ≥ 1000; correlación pérdida ~ log(tamaño) = −0,34. |
+| Val tiene más archivos difíciles, y eso explica la diferencia | **Explica más o menos el 60 %.** Val tiene 56 % de sus tokens en archivos sueltos de la raíz (el grupo difícil, ~4,9) contra 37 % en train. Recalculando val con la mezcla de grupos de train: 4,449 (contra 4,597): la diferencia baja de 0,24 a **0,09**. Lo que queda: dentro del mismo grupo, val es un poco más difícil (`encodings` 2,22 → 2,62: las tablas de train son casi copias entre sí y las de val son otras; `idlelib` 4,85 → 5,25). |
+| Después de un `Ġ` suelto vienen, en gran mayoría, dígitos | **A medias.** Son mayoría, **59,8 %** (`0` 30,4 %, `1` 12,9 %, `2` 6,0 %...), pero no "gran mayoría". El resto son **dobles espacios**: `ĠLATIN` 5,5 % y `ĠBOX` 2,8 % (comentarios de las tablas: `#  0xA9 -> LATIN...`), `Ġ#` 2,9 % (dos espacios antes de un comentario al final de la línea, como pide el estilo de Python) y `ĠThe` 1,7 % (dos espacios después de un punto en los docstrings). |
+
+`Ġ` suelto aparece 36.099 veces (1,1 % de los tokens de train).
 
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
