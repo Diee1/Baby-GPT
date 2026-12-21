@@ -169,6 +169,33 @@ Misma partición que el tokenizador (655 / 35).
   encabezados, con sus archivos. Entiende también el formato `SPDX-FileCopyrightText:`.
 - El paso 5 sigue dando bien con el tokenizador nuevo (pérdida 0,0045 al paso 300, texto idéntico).
 
+## Paso 7: el ciclo de entrenamiento (`paso7_entrenar.py`)
+
+Calendario de lr (calentamiento de 100 pasos y después baja en coseno), AdamW (betas 0,9/0,95, weight decay 0,1),
+recorte de gradientes a 1,0, validación cada 50 pasos y guardar el mejor en `checkpoints/best.pt` (fuera de git).
+
+- `get_lr`: paso 0 = **1,00e-5**, fin del calentamiento = **1,00e-3**, último paso = **1,00e-4**.
+- Corrida corta en CPU (semilla 0): 300 pasos × 8 × 256 = 614.400 tokens (19 % de los datos), **314 s**.
+
+| Paso | Train | Val | lr | Norma del gradiente (antes del recorte) |
+|---|---|---|---|---|
+| 0 | 9,038 | 9,019 | 1,0e-5 | 4,69 |
+| 50 | 6,259 | 6,245 | 5,1e-4 | 1,38 |
+| 100 | 5,265 | 5,275 | 1,0e-3 | 1,03 |
+| 150 | 5,489 | 4,932 | 8,7e-4 | 1,29 |
+| 200 | 4,433 | 4,857 | 5,5e-4 | 1,02 |
+| 250 | 4,275 | 4,640 | 2,3e-4 | 1,17 |
+| 299 | 4,233 | **4,570** | 1,0e-4 | 1,10 |
+
+- Train y val bajan juntas; la validación mejoró en cada medición. El "train" es la pérdida de un solo lote (ruidosa:
+  en el paso 150 sale más alta que val); la val promedia 20 lotes.
+- Val 4,57 = e^4,57 ≈ 97: el modelo duda como si eligiera entre ~97 tokens, contra 8192 al principio.
+- La norma del gradiente queda apenas arriba de 1: el recorte actúa en casi todos los pasos, pero recorta poco.
+- Lo que escribe después de `def ` (eligiendo siempre lo más probable): `def 0x00x0000000000...`. Se traba repitiendo
+  ceros: las tablas de `encodings/` están llenas de `0x00..` y, con dígitos de a uno, "0" es lo más probable una vez
+  que empezó. Es normal a esta altura y con elección "siempre lo más probable"; mejora con más entrenamiento y
+  muestreo con temperatura.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
@@ -177,4 +204,4 @@ Misma partición que el tokenizador (655 / 35).
 
 ## Próximo
 
-Paso 7.
+Paso 8.
