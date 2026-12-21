@@ -1,2 +1,27 @@
+# Python
 __pycache__/
 *.pyc
+
+# Entorno virtual
+.venv/
+venv/
+env/
+
+# Datos (los scripts los leen o los bajan solos)
+data/
+datos/
+*.bin
+*.npy
+*.npz
+
+# Checkpoints del modelo
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Salidas y registros
+runs/
+logs/
+*.log

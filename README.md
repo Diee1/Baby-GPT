@@ -5,17 +5,31 @@ Regla del proyecto: **solo datos con licencia libre**, nada de destilar otros mo
 
 Máquina: GTX 1650 Ti (4 GB de VRAM). Python 3.12.9. Por ahora todo corre en CPU.
 
-## Instalado
+## Instalar
+
+Las versiones están fijas en `requirements.txt`:
+
+```
+py -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+```
 
 - `tokenizers` **0.23.3** (pip había bajado la 1.0.0, que es experimental y no trae el entrenador: usar la 0.23).
-- `torch` **2.16.0+cpu** (~200 MB). La versión con CUDA para la GPU baja más de 2 GB: avisar antes de instalarla.
+- `torch` **2.16.0**, versión para CPU (~200 MB). La versión con CUDA para la GPU baja más de 2 GB: avisar antes de instalarla.
 
-## Datos
+Los datos no se suben al repo: los scripts los leen de la instalación de Python de cada máquina.
 
-La biblioteca estándar de Python (licencia PSF), sin `site-packages` ni las carpetas de tests:
+## Datos y licencias
+
+**Lo que se usa:** la biblioteca estándar de Python (licencia PSF), sin `site-packages` ni las carpetas de tests:
 690 archivos `.py`, todos UTF-8, 11,1 MB para entrenar.
-Es poco para el modelo (~3,25 millones de tokens). Para sumar más: `site-packages` tiene ~160 MB,
-casi todo MIT, BSD o Apache, pero hay que revisar la licencia de cada paquete.
+Es poco para el modelo (~3,25 millones de tokens).
+
+**Lo que queda afuera por ahora: `site-packages`** (~160 MB). Que sea "casi todo MIT, BSD o Apache" es una
+suposición **sin verificar**: no se revisó la licencia de ningún paquete. Además, esas licencias suelen exigir
+conservar el aviso de autoría. Hasta revisar cada paquete y saber cómo cumplir con sus avisos, no se usa.
+
+**`tok_py_8k.json`** (el tokenizador entrenado) está en el repo porque es chico. Se derivó de código de la
+biblioteca estándar de Python, bajo la licencia de la Python Software Foundation (PSF License Agreement).
 
 ## Paso 1: tokenizador (`entrenar_tok.py` → `tok_py_8k.json`)
 
@@ -49,6 +63,12 @@ Sin la máscara, todas cambian (el modelo "vería el futuro": aprendería a copi
 - Tiempo en CPU (lote 8, contexto 512): 1 cabeza 33 ms, 4 cabezas 65 ms, 8 cabezas 102 ms.
   Más cabezas no suman parámetros, pero cada una arma su tabla T×T.
 - `dim = 256` se eligió por la PC; las 4 cabezas salen de la costumbre de usar cabezas de 64 canales.
+
+## Antes de hacerlo público (por ahora es privado: sin remoto)
+
+- Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
+- Mail de los commits: `Diee_1@localit` (inventado, no es un mail real). Si se sube a GitHub, se puede cambiar por el mail "noreply" que da GitHub.
+- Revisar las licencias de cualquier dato nuevo antes de sumarlo (ver "Datos y licencias").
 
 ## Próximo
 
