@@ -344,6 +344,30 @@ sacó líneas en ningún archivo (control de `armar_corpus()`); `y` es `x` corri
 **`data/` se borró entera antes de regenerar** (si quedan copias viejas en `data/corpus/`, cualquier script que lea la
 carpeta entera las vuelve a meter sin avisar). Después de regenerar, `data/corpus/` tiene exactamente 615 archivos.
 
+## Paso 9: el modelo de referencia (`paso9_referencia.py`)
+
+6 pasadas por los datos (2.491.230 tokens / (8 × 256) ≈ 1.216 pasos por pasada → **7.298 pasos**), sin dropout a
+propósito, para ver cuándo el modelo empieza a memorizar. Calendario de lr del paso 7 (calentamiento 100, coseno de
+1e-3 a 1e-4), recorte de gradientes a 1,0, **weight decay 0,1 solo para las matrices** (las ganancias y sesgos de
+LayerNorm y los sesgos de las lineales, sin decay). En la GPU, fp32.
+
+Cada 250 pasos: pérdida de entrenamiento y de validación promediadas sobre 50 lotes con la misma semilla (los mismos
+lotes en cada medición), una muestra con la misma semilla (`temperature=0.8`, `top_k=50`, empezando con `def`) y una
+medida de copia: qué porcentaje de las líneas largas (≥ 25 caracteres) de 4 muestras aparecen **tal cual** en los
+datos de entrenamiento. Todo va a `resultados/paso9_curva.csv` y `resultados/paso9_muestras.txt`.
+`checkpoints/paso9_best.pt` guarda el modelo con la configuración, la semilla y el paso.
+
+### Preregistro (escrito y commiteado antes de correr)
+
+- **Otro Claude:** la validación toca fondo entre la pasada 2 y la 4, y después sube.
+- **Code:**
+  1. La validación toca fondo **antes, cerca de la pasada 2** (entre la 1,5 y la 3). Motivo: 6,9 M de parámetros
+     para 2,49 M de tokens (casi 3 por token), sin dropout: capacidad de sobra para memorizar.
+  2. El mínimo de validación queda entre **3,0 y 3,6** (apuesta: ~3,3).
+  3. Al final, entrenamiento por debajo de **2,0**, y validación al menos **0,3 por encima** de su mínimo.
+  4. La copia: cerca del mínimo de validación, **menos del 10 %** de las líneas largas aparecen tal cual en los datos;
+     al final, **más del 25 %**.
+
 ## Antes de hacerlo público (por ahora es privado: sin remoto)
 
 - Rutas con el nombre de usuario en los scripts: **ninguna** (revisado el 20/12/2026; la biblioteca se busca con `sysconfig`). Volver a revisar.
