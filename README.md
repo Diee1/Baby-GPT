@@ -442,3 +442,10 @@ Google Drive, se abre `colab.ipynb` en Colab con GPU T4 y se corren las celdas e
 `baby_gpt.py entrenar` acepta `--pasadas N` y `--salida carpeta`. En la salida quedan `baby_gpt.pt` (el mejor) y
 `ultimo.pt` (pesos, optimizador, azar y paso): si se corta, el mismo comando sigue desde ahí. Probado en CPU con un
 modelo chico: cortar y reanudar da pesos idénticos a no cortar.
+
+### Corrida de 20 pasadas (23/12/2026, Colab, T4)
+
+20,9 minutos, 24.328 pasos. La validación tocó fondo en **3,076 (paso 15.250, ~12,5 pasadas)** y terminó en 3,209,
+con entrenamiento en 1,464: de ahí en adelante memoriza. Curva en `resultados/colab_curva.csv` y `.png`. El mejor
+modelo está en `checkpoints/baby_gpt_colab.pt` (fuera del repo); carga y escribe en la GTX 1650 Ti.
+El calendario de lr depende del total de pasos, así que la curva no es la de 6 pasadas alargada.
