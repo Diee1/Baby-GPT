@@ -15,12 +15,15 @@ Como usarlo (desde la carpeta del proyecto):
     py baby_gpt.py                 escribe con el modelo entrenado (checkpoints/paso9_best.pt)
     py baby_gpt.py "def suma"      idem, empezando con ese texto
     py baby_gpt.py entrenar        entrena de cero como el paso 9 (necesita data/*.bin: correr paso6_datos.py)
+        --pasadas 20               cuantas vueltas a los datos (por defecto 6)
+        --salida carpeta           donde guardar (por defecto checkpoints/). Si ahi hay un ultimo.pt, SIGUE desde ahi
+    py baby_gpt.py --modelo ruta   escribe con otro checkpoint
 
 Formas de los tensores, que es lo que mas confunde:
     B = lote (cuantas secuencias a la vez), T = posicion dentro del contexto,
     C = dimension del vector de cada token (dim = 256). Casi todo el modelo transforma tensores (B, T, C).
 """
-import math, sys, pathlib
+import argparse, math, os, sys, time, pathlib
 import numpy as np
 import torch, torch.nn as nn, torch.nn.functional as F
 
@@ -183,7 +186,16 @@ def eval_loss(model, data, B, T, iters=50, seed=1234):
     model.train()
     return sum(ls) / len(ls)
 
-def train(model, train_data, val_data, pasadas=6, B=8, T=256, eval_every=250, ckpt=None):
+# Para REANUDAR no alcanza con los pesos: AdamW guarda un promedio de los gradientes anteriores (su "memoria"),
+# el calendario de lr depende del paso, y los lotes salen del generador al azar. Con las tres cosas guardadas,
+# cortar y seguir da lo mismo que no haber cortado.
+def guardar_seguro(datos, ruta):
+    """Escribe en un archivo aparte y recien despues lo renombra: si se corta a mitad, queda el anterior entero."""
+    tmp = str(ruta) + ".tmp"
+    torch.save(datos, tmp)
+    os.replace(tmp, ruta)
+
+def train(model, train_data, val_data, pasadas=6, B=8, T=256, eval_every=250, ckpt=None, estado=None):
     dev = next(model.parameters()).device
     pasos = round(pasadas * len(train_data) / (B * T))
     decay = [p for p in model.parameters() if p.dim() >= 2]       # matrices y tablas
@@ -191,14 +203,29 @@ def train(model, train_data, val_data, pasadas=6, B=8, T=256, eval_every=250, ck
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": 0.1},
                              {"params": no_decay, "weight_decay": 0.0}],
                             lr=1e-3, betas=(0.9, 0.95))
-    best = float("inf")
-    for step in range(pasos + 1):
+    best, inicio = float("inf"), 0
+    if estado and os.path.exists(estado):
+        e = torch.load(estado, map_location="cpu", weights_only=True)
+        if e["pasos"] != pasos or e["B"] != B or e["T"] != T:
+            sys.exit(f"{estado} es de una corrida de {e['pasos']} pasos y esta es de {pasos}: "
+                     "usa las mismas --pasadas, u otra --salida")
+        model.load_state_dict(e["model"])
+        opt.load_state_dict(e["opt"])
+        torch.set_rng_state(e["azar"])
+        best, inicio = e["best"], e["paso"]
+        print(f"sigo desde el paso {inicio} de {pasos}", flush=True)
+    t0 = time.time()
+    for step in range(inicio, pasos + 1):
         if step % eval_every == 0 or step == pasos:
             tr, va = eval_loss(model, train_data, B, T), eval_loss(model, val_data, B, T)
-            print(f"{step:5d}  train {tr:.3f}  val {va:.3f}  lr {opt.param_groups[0]['lr']:.2e}", flush=True)
+            print(f"{step:5d}/{pasos}  train {tr:.3f}  val {va:.3f}  lr {opt.param_groups[0]['lr']:.2e}"
+                  f"  {(time.time() - t0) / 60:.1f} min", flush=True)
             if va < best and ckpt:
                 best = va
-                torch.save({"model": model.state_dict(), "config": CONFIG, "paso": step, "val": va}, ckpt)
+                guardar_seguro({"model": model.state_dict(), "config": CONFIG, "paso": step, "val": va}, ckpt)
+            if estado:
+                guardar_seguro({"model": model.state_dict(), "opt": opt.state_dict(), "azar": torch.get_rng_state(),
+                                "paso": step, "pasos": pasos, "B": B, "T": T, "best": best}, estado)
         if step == pasos:
             break
         for g in opt.param_groups:
@@ -252,18 +279,25 @@ if __name__ == "__main__":
     tok = Tokenizer.from_file(str(AQUI / "tok_py_8k.json"))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
 
-    if len(sys.argv) > 1 and sys.argv[1] == "entrenar":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("texto", nargs="?", default="def", help='"entrenar", o el texto con el que empezar')
+    ap.add_argument("--pasadas", type=float, default=6)
+    ap.add_argument("--salida", type=pathlib.Path, default=AQUI / "checkpoints")
+    ap.add_argument("--modelo", type=pathlib.Path, default=AQUI / "checkpoints" / "paso9_best.pt")
+    args = ap.parse_args()
+
+    if args.texto == "entrenar":
         torch.manual_seed(0)
         tr = np.memmap(AQUI / "data" / "train.bin", dtype=np.uint16, mode="r")
         va = np.memmap(AQUI / "data" / "val.bin", dtype=np.uint16, mode="r")
         model = GPT(**CONFIG).to(dev)
         print(f"{sum(p.numel() for p in model.parameters()):,} parametros, en {dev}")
-        (AQUI / "checkpoints").mkdir(exist_ok=True)
-        train(model, tr, va, ckpt=AQUI / "checkpoints" / "baby_gpt.pt")
+        args.salida.mkdir(parents=True, exist_ok=True)
+        train(model, tr, va, pasadas=args.pasadas, ckpt=args.salida / "baby_gpt.pt",
+              estado=args.salida / "ultimo.pt")
     else:
-        inicio = sys.argv[1] if len(sys.argv) > 1 else "def"
-        model, ck = cargar(dev=dev)
+        model, ck = cargar(args.modelo, dev=dev)
         print(f"modelo del paso {ck['paso']} (val {ck['val']:.3f})\n" + "-" * 60)
         torch.manual_seed(0)
-        ids = torch.tensor([tok.encode(inicio).ids], device=dev)
+        ids = torch.tensor([tok.encode(args.texto).ids], device=dev)
         print(tok.decode(generate(model, ids, 200, temperature=0.8, top_k=50)[0].tolist()))

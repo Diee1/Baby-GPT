@@ -25,3 +25,4 @@ checkpoints/
 runs/
 logs/
 *.log
+baby_gpt_colab.zip

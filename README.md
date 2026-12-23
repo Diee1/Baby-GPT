@@ -433,3 +433,12 @@ El mejor val fue **3,212 en el paso 7.250**; el final, 3,213 (plano). `checkpoin
 ## Próximo
 
 Paso 10 (lo arma el otro Claude). Pendientes: filtro de salida de autoría; medir la prosa sin `encodings/`.
+
+## Entrenar en Colab (`colab.ipynb`)
+
+`py armar_colab.py` arma `baby_gpt_colab.zip` (código, tokenizador, `.bin` y créditos). Se sube el zip a la raíz de
+Google Drive, se abre `colab.ipynb` en Colab con GPU T4 y se corren las celdas en orden.
+
+`baby_gpt.py entrenar` acepta `--pasadas N` y `--salida carpeta`. En la salida quedan `baby_gpt.pt` (el mejor) y
+`ultimo.pt` (pesos, optimizador, azar y paso): si se corta, el mismo comando sigue desde ahí. Probado en CPU con un
+modelo chico: cortar y reanudar da pesos idénticos a no cortar.
