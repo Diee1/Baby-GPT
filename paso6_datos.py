@@ -1,6 +1,6 @@
 # Paso 6: los datos. Convierte los archivos a tokens una sola vez (data/train.bin, data/val.bin)
 # y saca lotes al azar. Tambien arma la lista de creditos (decision del usuario: el modelo aprende
-# autoria y nosotros llevamos la cuenta aparte).
+# que hay autores, sin nombres ni mails, y la cuenta de autoria se lleva aparte, sin direcciones de mail).
 import sys, re, sysconfig, pathlib, collections, numpy as np, torch
 from tokenizers import Tokenizer
 
@@ -30,6 +30,10 @@ def get_batch(data, B, T):
 # "Copyright (C) 2001 X", "Copyright 2001 X" y el formato SPDX "SPDX-FileCopyrightText: Copyright (c) 2001 X"
 COPY = re.compile(r"copyright(?:text)?:?\s*(\(c\)|©)?\s*(?:copyright\s*(?:\(c\)|©)?\s*)?(.+)", re.I)
 
+def sin_mail(aviso):
+    """Saca las direcciones de mail (con sus <> o () ) y deja el nombre."""
+    return re.sub(r"\s*[<(]?[\w.+-]+@[\w-]+(?:\.[\w-]+)+[>)]?", "", aviso)
+
 def creditos(lib, files, out_path):
     """Lista de creditos: la fuente con su licencia y cada aviso de copyright que aparece en los archivos."""
     avisos = collections.defaultdict(list)
@@ -37,12 +41,13 @@ def creditos(lib, files, out_path):
         for linea in p.read_text(encoding="utf-8").splitlines()[:60]:   # los encabezados estan arriba
             m = COPY.search(linea)
             if m and re.search(r"\d{4}", linea):                        # con anio: es un aviso, no codigo
-                avisos[m.group(2).strip(" .#*\"'")].append(p.relative_to(lib).as_posix())
+                avisos[sin_mail(m.group(2)).strip(" .#*\"'")].append(p.relative_to(lib).as_posix())
     v = sys.version.split()[0]
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("# Créditos de los datos de entrenamiento\n\n")
-        f.write("Generado por `paso6_datos.py`. El modelo se entrena con los avisos de autoría tal cual están\n")
-        f.write("en el código (decisión del proyecto); esta lista lleva la cuenta aparte.\n\n")
+        f.write("Generado por `paso6_datos.py`. El modelo se entrena con una copia en la que las firmas pasan a\n")
+        f.write("`<AUTOR>` y los mails a `<MAIL>`; la autoría se lleva acá, con los nombres tal como figuran en los\n")
+        f.write("originales y sin las direcciones de mail.\n\n")
         f.write(f"## Biblioteca estándar de Python {v}\n\n")
         f.write("- Licencia: PSF License Agreement (Python Software Foundation). Texto completo en el `LICENSE.txt`\n")
         f.write("  de la instalación de Python y en https://docs.python.org/3/license.html\n")

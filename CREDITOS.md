@@ -1,7 +1,8 @@
 # Créditos de los datos de entrenamiento
 
-Generado por `paso6_datos.py`. El modelo se entrena con los avisos de autoría tal cual están
-en el código (decisión del proyecto); esta lista lleva la cuenta aparte.
+Generado por `paso6_datos.py`. El modelo se entrena con una copia en la que las firmas pasan a
+`<AUTOR>` y los mails a `<MAIL>`; la autoría se lleva acá, con los nombres tal como figuran en los
+originales y sin las direcciones de mail.
 
 ## Biblioteca estándar de Python 3.12.9
 

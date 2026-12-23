@@ -1,6 +1,6 @@
 # Le pregunta a Qwen (Ollama, local) sobre el codigo de baby_gpt.py, con el archivo ENTERO.
 # Uso, desde PowerShell:
-#   powershell -ExecutionPolicy Bypass -File "D:\baby gpt\preguntar_qwen.ps1" "que hace la mascara en la atencion?"
+#   powershell -ExecutionPolicy Bypass -File .\preguntar_qwen.ps1 "que hace la mascara en la atencion?"
 # Sin pregunta, le pide una explicacion general.
 # Por que no pegarlo en "ollama run": el contexto de fabrica corta el principio de un texto largo sin avisar, y el
 # pegado de varias lineas usa """ como marca, que el codigo tiene adentro (docstrings).
